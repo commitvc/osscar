@@ -1,10 +1,11 @@
 /**
  * Caching for the badge and share-card images that third-party pages embed.
- * An image is stable for a day. A refusal is not: a rank that is hidden now may
- * be revealed in a minute, so a CDN must never keep answering "not found".
+ * An embed that names no quarter follows the current one, so an image is kept
+ * for minutes only: embeds must move to a new quarter soon after its release.
+ * A refusal is never kept, because a hidden rank may be revealed at any moment.
  */
 export const EMBED_IMAGE_CACHE_HEADERS = {
-  "Cache-Control": "public, max-age=86400, s-maxage=86400",
+  "Cache-Control": "public, max-age=300, s-maxage=300",
 };
 
 export function embedImageError(status: number, body: string): Response {

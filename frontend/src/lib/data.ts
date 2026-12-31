@@ -114,7 +114,12 @@ export async function getPublishedQuarters(): Promise<Quarter[]> {
   }
 
   return selectReleasedQuarters(((data ?? []) as QuarterRow[]).map(mapQuarter), {
-    includeUnreleased: reviewsUnreleasedQuarters(process.env),
+    includeUnreleased: reviewsUnreleasedQuarters({
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      // Named in full so the build fixes its value: a production build stays
+      // one whatever NODE_ENV it is started with.
+      NODE_ENV: process.env.NODE_ENV,
+    }),
   });
 }
 

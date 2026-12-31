@@ -6,7 +6,12 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from scripts.ingest_quarter import parse_json_array, validate_args, validate_rows
+from scripts.ingest_quarter import (
+    make_quarter_current,
+    parse_json_array,
+    validate_args,
+    validate_rows,
+)
 from scripts.validate_release_data import (
     Audit,
     SourceData,
@@ -224,3 +229,45 @@ def test_published_source_must_match_release_artifact() -> None:
         "github_stars_end differs from artifact" in example
         for example in audit.examples
     )
+
+
+class QuartersTable:
+    """The quarters table behind Supabase: one upsert is one statement, applied
+    row by row under the unique index that allows a single current quarter."""
+
+    def __init__(self, current: str) -> None:
+        self.rows = {
+            quarter_id: {"id": quarter_id, "label": quarter_id, "is_current": quarter_id == current}
+            for quarter_id in ("Q4_2026", "Q2_2026", "Q3_2026")
+        }
+        self.current_after_each_statement: list[list[str]] = []
+
+    def table(self, name: str) -> "QuartersTable":
+        assert name == "quarters"
+        return self
+
+    def select(self, _columns: str) -> "QuartersTable":
+        self.data = [dict(row) for row in self.rows.values()]
+        return self
+
+    def upsert(self, rows: list[dict[str, Any]], on_conflict: str) -> "QuartersTable":
+        for row in rows:
+            self.rows[row[on_conflict]] = row
+            assert len(self.current()) <= 1, "duplicate key: quarters_is_current_uniq"
+        self.current_after_each_statement.append(self.current())
+        return self
+
+    def execute(self) -> "QuartersTable":
+        return self
+
+    def current(self) -> list[str]:
+        return [row["id"] for row in self.rows.values() if row["is_current"]]
+
+
+@pytest.mark.parametrize("target", ["Q4_2026", "Q3_2026", "Q2_2026"])
+def test_a_quarter_becomes_current_with_no_moment_without_one(target: str) -> None:
+    quarters = QuartersTable(current="Q3_2026")
+
+    make_quarter_current(quarters, target)
+
+    assert quarters.current_after_each_statement == [[target]]
