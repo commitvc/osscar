@@ -18,11 +18,11 @@ cp scripts/.env.example scripts/.env
 
 ```bash
 python scripts/ingest_quarter.py \
-    --parquet methodology/results/osscar_ranking_Q2_2026.parquet \
-    --quarter-id Q2_2026 \
-    --quarter-label "Q2 2026" \
-    --quarter-start 2026-04-01 \
-    --quarter-end 2026-06-30 \
+    --parquet methodology/results/osscar_ranking_Q4_2026.parquet \
+    --quarter-id Q4_2026 \
+    --quarter-label "Q4 2026" \
+    --quarter-start 2026-10-01 \
+    --quarter-end 2026-12-31 \
     --make-current
 ```
 
@@ -34,10 +34,10 @@ What it does:
 
 Use `--dry-run` to validate the parquet without writing anything.
 
-Quarter IDs use `Q*_YYYY` format (`Q1_2026`, `Q2_2026`). Quarter date
+Quarter IDs use `Q*_YYYY` format (`Q1_2026`, `Q4_2026`). Quarter date
 arguments must match the ranking parquet and the `quarters` row exactly; the
-public schema treats `quarter_end` as inclusive (for example, Q2 2026 uses
-`2026-06-30`).
+public schema treats `quarter_end` as inclusive (for example, Q4 2026 uses
+`2026-12-31`).
 
 Before flipping a quarter to current, run the full data and frontend release
 gate in [docs/release-checks.md](../docs/release-checks.md).

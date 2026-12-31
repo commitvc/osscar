@@ -28,14 +28,20 @@ Because the universe is re-evaluated on every run, newly onboarded organizations
 ## Weekly windowing
 
 Data is collected once a week, and only *completed* weeks are written; the
-in-progress week is skipped until it closes. The collection runs every Monday
-at 00:00 UTC.
+in-progress week is skipped until it closes. The collection starts every
+Saturday at 00:00 UTC.
 
 OSSCAR dates each weekly bucket with a Sunday. The source stores the same week
-under the Saturday just before that Sunday, so a source row labeled Saturday
-July 4 becomes the bucket of Sunday July 5. Weeks stored from September 2026
-onward end on that Saturday rather than on the following Sunday; this one-day
-difference is not corrected.
+under the Saturday just before it, so a source row labeled Saturday July 4
+becomes the bucket of Sunday July 5. The label names the day the week opens:
+a bucket holds the seven days that follow it, and star counts are captured once
+those days are over. Weeks stored from September 2026 onward run from that
+Saturday through Friday; earlier weeks run from Sunday through Saturday. This
+one-day difference is not corrected.
+
+A quarter's last bucket therefore closes a few days after the quarter ends. Q4
+2026 uses the buckets of October 4 through December 27; the last one covers
+December 26 through January 1.
 
 ## GitHub data
 
