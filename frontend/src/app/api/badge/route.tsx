@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { findOrgBySlugForQuarter, resolveQuarter } from "@/lib/data";
+import { EMBED_IMAGE_CACHE_HEADERS, embedImageError } from "@/lib/embed-image";
 import { isRankRevealed } from "@/lib/ranking-reveal";
 import {
   getInterBold,
@@ -113,13 +114,13 @@ export async function GET(request: NextRequest) {
 
   const quarter = await resolveQuarter(quarterParam);
   if (!quarter) {
-    return new Response(quarterParam ? "Invalid quarter" : "No current quarter", {
-      status: quarterParam ? 400 : 500,
-    });
+    return quarterParam
+      ? embedImageError(400, "Invalid quarter")
+      : embedImageError(500, "No current quarter");
   }
 
   const org = await findOrgBySlugForQuarter(slug, quarter);
-  if (!org || !isRankRevealed(quarter.id, org)) return new Response("Not found", { status: 404 });
+  if (!org || !isRankRevealed(quarter.id, org)) return embedImageError(404, "Not found");
 
   const isLight = variant === "light" || variant === "compact-light";
   const isCompact = variant === "compact" || variant === "compact-light";
@@ -332,9 +333,7 @@ export async function GET(request: NextRequest) {
       {
         width: W,
         height: H,
-        // Cache-Control is set via next.config.ts headers() so the response
-        // still picks up the site's security headers. Passing `headers` here
-        // would suppress that merging.
+        headers: EMBED_IMAGE_CACHE_HEADERS,
         ...(fontData
           ? { fonts: [{ name: "Inter", data: fontData, style: "normal", weight: 700 }] }
           : {}),
@@ -603,7 +602,7 @@ export async function GET(request: NextRequest) {
     {
       width: W,
       height: H,
-      // Cache-Control set via next.config.ts headers() — see compact branch.
+      headers: EMBED_IMAGE_CACHE_HEADERS,
       ...(fontData
         ? { fonts: [{ name: "Inter", data: fontData, style: "normal", weight: 700 }] }
         : {}),

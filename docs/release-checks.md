@@ -87,8 +87,8 @@ proves every published scalar and JSON payload matches the release artifact.
 
 ## 5. Run frontend e2e checks
 
-Run the browser checks against the Vercel preview URL. Production answers 404
-for the quarter until it is current:
+Run the browser checks against the Vercel preview URL. Until the quarter is
+current, production refuses it: 404 for pages, 400 for badges and share cards.
 
 ```bash
 cd frontend

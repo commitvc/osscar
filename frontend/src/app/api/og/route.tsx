@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { findOrgBySlugForQuarter, resolveQuarter } from "@/lib/data";
+import { EMBED_IMAGE_CACHE_HEADERS, embedImageError } from "@/lib/embed-image";
 import { isRankRevealed } from "@/lib/ranking-reveal";
 import { normalizeLogin } from "@/lib/normalize-login";
 import {
@@ -27,19 +28,10 @@ import { renderShareCard, type OrgCardData } from "./render";
  * Optional `&download=1` adds `Content-Disposition: attachment` with a safe
  * filename so clicking the email button triggers a browser download.
  *
- * Both paths produce byte-identical PNGs for the same (org, quarter). Cache
- * headers are applied at the framework level via next.config.ts (`embedImageOverrides`)
- * so they survive across both the site and the email entry points.
+ * Both paths produce byte-identical PNGs for the same (org, quarter).
  */
 
 export const runtime = "nodejs";
-
-function bad(status: number, body: string): Response {
-  return new Response(body, {
-    status,
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
-}
 
 function buildFilename(login: string, quarterLabel: string): string {
   // login is guaranteed GitHub-login format (normalizeLogin); quarterLabel
@@ -64,7 +56,7 @@ export async function GET(request: NextRequest) {
   // prefer `slug` (site path) for backwards-compatibility with existing
   // OpenGraph meta tags.
   if (!slugParam && !loginParam) {
-    return bad(400, "Missing ?slug or ?login");
+    return embedImageError(400, "Missing ?slug or ?login");
   }
 
   let card: OrgCardData | null = null;
@@ -72,13 +64,13 @@ export async function GET(request: NextRequest) {
 
   if (slugParam) {
     const normalized = normalizeLogin(slugParam);
-    if (!normalized) return bad(400, "Invalid slug");
+    if (!normalized) return embedImageError(400, "Invalid slug");
     const quarter = await resolveQuarter(quarterParam);
     if (!quarter) {
-      return quarterParam ? bad(400, "Invalid quarter") : bad(500, "No current quarter");
+      return quarterParam ? embedImageError(400, "Invalid quarter") : embedImageError(500, "No current quarter");
     }
     const org = await findOrgBySlugForQuarter(normalized, quarter);
-    if (!org || !isRankRevealed(quarter.id, org)) return new Response("Not found", { status: 404 });
+    if (!org || !isRankRevealed(quarter.id, org)) return embedImageError(404, "Not found");
     quarterLabel = quarter.label;
     card = {
       owner_login: org.owner_login,
@@ -95,23 +87,23 @@ export async function GET(request: NextRequest) {
     };
   } else {
     const normalized = normalizeLogin(loginParam);
-    if (!normalized) return bad(400, "Invalid login");
+    if (!normalized) return embedImageError(400, "Invalid login");
     // Quarter is optional, but if supplied it must match our quarter-id
     // format — reject anything else before it touches the DB.
     if (quarterParam != null && !isQuarterId(quarterParam)) {
-      return bad(400, "Invalid quarter");
+      return embedImageError(400, "Invalid quarter");
     }
     const result = await getShareCardByLogin(normalized, quarterParam);
-    if (!result) return new Response("Not found", { status: 404 });
+    if (!result) return embedImageError(404, "Not found");
     card = result.card;
     quarterLabel = result.quarterLabel;
   }
 
   if (!card || !quarterLabel) {
-    return bad(500, "Share card could not be built");
+    return embedImageError(500, "Share card could not be built");
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...EMBED_IMAGE_CACHE_HEADERS };
   if (wantsDownload) {
     const filename = buildFilename(card.owner_login, quarterLabel);
     headers["Content-Disposition"] = `attachment; filename="${filename}"`;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Quarter } from "@/types";
-import { selectReleasedQuarters } from "./quarter-release";
+import { reviewsUnreleasedQuarters, selectReleasedQuarters } from "./quarter-release";
 
 const quarter = (id: string, start: string, isCurrent = false): Quarter => ({
   id,
@@ -40,4 +40,11 @@ test("refuses to guess what is released when no quarter is current", () => {
     () => selectReleasedQuarters([quarter("Q4_2026", "2026-10-01")], { includeUnreleased: false }),
     /No current OSSCAR quarter/,
   );
+});
+
+test("only previews and local development review unreleased quarters", () => {
+  assert.equal(reviewsUnreleasedQuarters({ VERCEL_ENV: "preview", NODE_ENV: "production" }), true);
+  assert.equal(reviewsUnreleasedQuarters({ NODE_ENV: "development" }), true);
+  assert.equal(reviewsUnreleasedQuarters({ VERCEL_ENV: "production", NODE_ENV: "production" }), false);
+  assert.equal(reviewsUnreleasedQuarters({ NODE_ENV: "production" }), false);
 });

@@ -78,13 +78,8 @@ const securityHeaders = [
 // those directives only to HTML-rendered documents), so we don't need to
 // remove them — but we DO want to mark the resources as cross-origin-safe
 // so pages loading them under COEP / CORP policies don't get blocked.
-//
-// We also set long public cache here (rather than via the route's
-// `ImageResponse({ headers })` option, which would suppress Next's
-// config-level header merging and strip our security headers).
 const embedImageOverrides = [
   { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
-  { key: "Cache-Control", value: "public, max-age=86400, s-maxage=86400" },
 ];
 
 const nextConfig: NextConfig = {

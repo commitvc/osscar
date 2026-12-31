@@ -86,8 +86,8 @@ function getNameFontSize(name: string): number {
 type RenderOptions = {
   /** Quarter label, e.g. "Q1 2026" — rendered in the top pill and body copy. */
   quarterLabel: string;
-  /** Extra response headers (Cache-Control, Content-Disposition, …). */
-  headers?: Record<string, string>;
+  /** Response headers (Cache-Control, Content-Disposition, …). */
+  headers: Record<string, string>;
 };
 
 export async function renderShareCard(
@@ -736,7 +736,7 @@ export async function renderShareCard(
       ...(fontData
         ? { fonts: [{ name: "Inter", data: fontData, style: "normal", weight: 700 }] }
         : {}),
-      ...(headers ? { headers } : {}),
+      headers,
     },
   );
 }

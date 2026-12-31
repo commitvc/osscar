@@ -3,7 +3,7 @@ import "server-only";
 import type { Division, Org, Quarter } from "@/types";
 import { FRONTEND_TOP_N } from "@/lib/config";
 import { normalizeLogin } from "@/lib/normalize-login";
-import { selectReleasedQuarters } from "@/lib/quarter-release";
+import { reviewsUnreleasedQuarters, selectReleasedQuarters } from "@/lib/quarter-release";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const ORG_SELECT = [
@@ -114,8 +114,7 @@ export async function getPublishedQuarters(): Promise<Quarter[]> {
   }
 
   return selectReleasedQuarters(((data ?? []) as QuarterRow[]).map(mapQuarter), {
-    includeUnreleased:
-      process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development",
+    includeUnreleased: reviewsUnreleasedQuarters(process.env),
   });
 }
 
