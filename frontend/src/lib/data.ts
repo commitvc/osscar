@@ -3,9 +3,8 @@ import "server-only";
 import type { Division, Org, Quarter } from "@/types";
 import { FRONTEND_TOP_N } from "@/lib/config";
 import { normalizeLogin } from "@/lib/normalize-login";
+import { reviewsUnreleasedQuarters, selectReleasedQuarters } from "@/lib/quarter-release";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-
-const QUARTER_ID_RE = /^Q[1-4]_\d{4}$/;
 
 const ORG_SELECT = [
   "owner_id",
@@ -56,10 +55,6 @@ type RankingsByDivision = Record<Division, Org[]>;
 type OrgQuarterRow = {
   quarter_id: string;
 };
-
-function isQuarterId(value: string | null | undefined): value is string {
-  return !!value && QUARTER_ID_RE.test(value);
-}
 
 function assertArray<T>(value: T, field: keyof OrgRow, ownerLogin: string): T {
   if (!Array.isArray(value)) {
@@ -118,7 +113,14 @@ export async function getPublishedQuarters(): Promise<Quarter[]> {
     throw new Error(`Failed to load quarters: ${error.message}`);
   }
 
-  return ((data ?? []) as QuarterRow[]).map(mapQuarter);
+  return selectReleasedQuarters(((data ?? []) as QuarterRow[]).map(mapQuarter), {
+    includeUnreleased: reviewsUnreleasedQuarters({
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      // Named in full so the build fixes its value: a production build stays
+      // one whatever NODE_ENV it is started with.
+      NODE_ENV: process.env.NODE_ENV,
+    }),
+  });
 }
 
 export async function getPublishedQuartersForOrg(
@@ -144,44 +146,10 @@ export async function getPublishedQuartersForOrg(
   return quarters.filter((quarter) => quarterIds.has(quarter.id));
 }
 
-export async function getCurrentQuarter(): Promise<Quarter> {
-  const { data, error } = await getSupabaseAdmin()
-    .from("quarters")
-    .select("id, label, quarter_start, quarter_end, is_current, published_at")
-    .eq("is_current", true)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to load current quarter: ${error.message}`);
-  }
-  if (!data) {
-    throw new Error("No current OSSCAR quarter is configured.");
-  }
-
-  return mapQuarter(data as QuarterRow);
-}
-
-export async function getQuarterById(id: string): Promise<Quarter | null> {
-  if (!isQuarterId(id)) return null;
-
-  const { data, error } = await getSupabaseAdmin()
-    .from("quarters")
-    .select("id, label, quarter_start, quarter_end, is_current, published_at")
-    .eq("id", id)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to load quarter ${id}: ${error.message}`);
-  }
-
-  return data ? mapQuarter(data as QuarterRow) : null;
-}
-
+/** The requested quarter, or the current one when none is requested. */
 export async function resolveQuarter(id: string | null | undefined): Promise<Quarter | null> {
-  if (!id) return getCurrentQuarter();
-  return getQuarterById(id);
+  const quarters = await getPublishedQuarters();
+  return quarters.find((quarter) => (id ? quarter.id === id : quarter.is_current)) ?? null;
 }
 
 async function getDivisionRankings(

@@ -255,6 +255,25 @@ def insert_batches(client: Client, rows: list[dict]) -> None:
     print()
 
 
+def make_quarter_current(client: Client, quarter_id: str) -> None:
+    """Move is_current in one statement, so the site never sees no current quarter.
+
+    A unique index allows one current quarter at a time, so the outgoing quarter
+    comes first in the payload.
+    """
+    columns = "id, label, quarter_start, quarter_end, is_current"
+    quarters = client.table("quarters").select(columns).execute().data
+    target = next(quarter for quarter in quarters if quarter["id"] == quarter_id)
+    outgoing = [
+        {**quarter, "is_current": False}
+        for quarter in quarters
+        if quarter["is_current"] and quarter["id"] != quarter_id
+    ]
+    client.table("quarters").upsert(
+        [*outgoing, {**target, "is_current": True}], on_conflict="id"
+    ).execute()
+
+
 def main() -> None:
     args = parse_args()
     validate_args(args)
@@ -320,14 +339,7 @@ def main() -> None:
 
     if args.make_current:
         print(f"→ Flip is_current → {args.quarter_id}")
-        # Clear any currently-current quarter first (unique partial index
-        # forbids two rows with is_current=true at once).
-        client.table("quarters").update({"is_current": False}).eq(
-            "is_current", True
-        ).execute()
-        client.table("quarters").update({"is_current": True}).eq(
-            "id", args.quarter_id
-        ).execute()
+        make_quarter_current(client, args.quarter_id)
 
     print("✓ Done.")
 

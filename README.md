@@ -77,7 +77,7 @@ npm run dev
 cd methodology
 pip install -r requirements.txt
 python -m pytest              # run tests
-python compute_index.py --input data/osscar_input_data_Q2_2026.parquet
+python compute_index.py --input data/osscar_input_data_Q3_2026.parquet
 ```
 
 ## Contributing

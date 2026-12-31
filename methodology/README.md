@@ -24,8 +24,8 @@ From the latest GitHub Release into `methodology/data/`:
 
 ```bash
 mkdir -p methodology/data
-gh release download v2026.Q2 \
-    -p "osscar_input_data_Q2_2026.parquet" \
+gh release download v2026.Q4 \
+    -p "osscar_input_data_Q4_2026.parquet" \
     -D methodology/data/
 ```
 
@@ -44,10 +44,10 @@ From the repo root:
 
 ```bash
 python methodology/compute_index.py \
-    --input methodology/data/osscar_input_data_Q2_2026.parquet
+    --input methodology/data/osscar_input_data_Q4_2026.parquet
 ```
 
-This writes `methodology/results/osscar_ranking_Q2_2026.parquet`. Pass another
+This writes `methodology/results/osscar_ranking_Q4_2026.parquet`. Pass another
 quarter's input parquet explicitly to reproduce that release with its tagged
 methodology version.
 

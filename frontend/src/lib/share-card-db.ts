@@ -1,5 +1,6 @@
 import "server-only";
 
+import { resolveQuarter } from "@/lib/data";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import type { OrgCardData } from "@/app/api/og/render";
 
@@ -26,17 +27,6 @@ const QUARTER_ID_RE = /^Q[1-4]_\d{4}$/;
 
 export function isQuarterId(value: string | null | undefined): value is string {
   return !!value && QUARTER_ID_RE.test(value);
-}
-
-type QuarterRow = { id: string; label: string };
-
-async function getQuarter(quarterId: string | null): Promise<QuarterRow | null> {
-  const query = getSupabaseAdmin().from("quarters").select("id, label").limit(1);
-  const { data, error } = quarterId
-    ? await query.eq("id", quarterId).maybeSingle()
-    : await query.eq("is_current", true).maybeSingle();
-  if (error || !data) return null;
-  return data as QuarterRow;
 }
 
 type OrgRow = {
@@ -66,7 +56,7 @@ export async function getShareCardByLogin(
   login: string,
   quarterId: string | null,
 ): Promise<ShareCardLookup | null> {
-  const quarter = await getQuarter(quarterId);
+  const quarter = await resolveQuarter(quarterId);
   if (!quarter) return null;
 
   const { data, error } = await getSupabaseAdmin()

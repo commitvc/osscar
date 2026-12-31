@@ -22,8 +22,8 @@ Run this against the full ranking parquet produced by
 
 ```bash
 python3 scripts/validate_release_data.py \
-  --parquet methodology/results/osscar_ranking_Q2_2026.parquet \
-  --quarter-id Q2_2026 \
+  --parquet methodology/results/osscar_ranking_Q4_2026.parquet \
+  --quarter-id Q4_2026 \
   --top-n 100
 ```
 
@@ -51,16 +51,22 @@ Keep the existing ingest dry-run before writing:
 
 ```bash
 python3 scripts/ingest_quarter.py \
-  --parquet methodology/results/osscar_ranking_Q2_2026.parquet \
-  --quarter-id Q2_2026 \
-  --quarter-label "Q2 2026" \
-  --quarter-start 2026-04-01 \
-  --quarter-end 2026-06-30 \
+  --parquet methodology/results/osscar_ranking_Q4_2026.parquet \
+  --quarter-id Q4_2026 \
+  --quarter-label "Q4 2026" \
+  --quarter-start 2026-10-01 \
+  --quarter-end 2026-12-31 \
   --dry-run
 ```
 
 After the dry-run and artifact validation pass, ingest the quarter without
-`--make-current` so it can be tested on the site through `?quarter=Q2_2026`.
+`--make-current`. Preview deployments then serve it through
+`?quarter=Q4_2026`; production neither lists nor serves a quarter newer than
+the current one.
+
+If the ranking is revealed in stages, merge the quarter's schedule in
+`frontend/src/lib/ranking-reveal.ts` before step 6. A quarter without a
+schedule is shown in full as soon as it is current.
 
 ## 4. Validate published Supabase rows
 
@@ -69,9 +75,9 @@ After ingest, validate the app-facing database rows. This reads
 
 ```bash
 python3 scripts/validate_release_data.py \
-  --parquet methodology/results/osscar_ranking_Q2_2026.parquet \
+  --parquet methodology/results/osscar_ranking_Q4_2026.parquet \
   --supabase \
-  --quarter-id Q2_2026 \
+  --quarter-id Q4_2026 \
   --top-n 100
 ```
 
@@ -81,14 +87,14 @@ proves every published scalar and JSON payload matches the release artifact.
 
 ## 5. Run frontend e2e checks
 
-Run the browser checks against the Vercel preview URL, or production if the
-quarter is already queryable there:
+Run the browser checks against the Vercel preview URL. Until the quarter is
+current, production refuses it: 404 for pages, 400 for badges and share cards.
 
 ```bash
 cd frontend
 PLAYWRIGHT_BASE_URL=https://your-vercel-preview-url.vercel.app \
-OSSCAR_RELEASE_QUARTER_ID=Q2_2026 \
-OSSCAR_RELEASE_QUARTER_LABEL="Q2 2026" \
+OSSCAR_RELEASE_QUARTER_ID=Q4_2026 \
+OSSCAR_RELEASE_QUARTER_LABEL="Q4 2026" \
 npm run release:e2e
 ```
 
@@ -118,10 +124,10 @@ pass should the release be made current:
 
 ```bash
 python3 scripts/ingest_quarter.py \
-  --parquet methodology/results/osscar_ranking_Q2_2026.parquet \
-  --quarter-id Q2_2026 \
-  --quarter-label "Q2 2026" \
-  --quarter-start 2026-04-01 \
-  --quarter-end 2026-06-30 \
+  --parquet methodology/results/osscar_ranking_Q4_2026.parquet \
+  --quarter-id Q4_2026 \
+  --quarter-label "Q4 2026" \
+  --quarter-start 2026-10-01 \
+  --quarter-end 2026-12-31 \
   --make-current
 ```
